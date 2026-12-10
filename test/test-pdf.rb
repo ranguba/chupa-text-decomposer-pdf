@@ -223,8 +223,10 @@ class TestPDF < Test::Unit::TestCase
     sub_test_case("invalid") do
       def test_empty
         messages = capture_log do
-          assert_equal([],
-                       decompose(fixture_path("empty.pdf")).collect(&:body))
+          assert_raise_with_message(ChupaText::InvalidDataError,
+                                    /<Poppler::Error::Damaged: PDF document is damaged>\z/) do
+            decompose(fixture_path("empty.pdf"))
+          end
         end
         assert_equal([
                        [
