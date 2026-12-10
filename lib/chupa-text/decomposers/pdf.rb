@@ -39,7 +39,6 @@ module ChupaText
 
       def decompose(data)
         document = create_document(data)
-        return if document.nil?
 
         text = +""
         document.each do |page|
@@ -80,7 +79,9 @@ module ChupaText
             message << poppler_error.backtrace.join("\n")
             message
           end
-          nil
+          raise InvalidDataError.new(data,
+                                     "#{poppler_error.class}: " +
+                                     "#{poppler_error.message}")
         end
       end
 
