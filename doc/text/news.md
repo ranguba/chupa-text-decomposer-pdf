@@ -1,5 +1,13 @@
 # News
 
+## 1.1.3: 2026-12-11
+
+### Improvements
+
+  * Changed to raise `ChupaText::InvalidDataError` on invalid
+    PDF. It was just logged. So callers couldn't distinguish it from
+    empty text.
+
 ## 1.1.2: 2026-11-20
 
 ### Improvements
