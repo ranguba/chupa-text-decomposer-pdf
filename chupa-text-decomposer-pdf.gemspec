@@ -22,7 +22,7 @@ end
 
 Gem::Specification.new do |spec|
   spec.name = "chupa-text-decomposer-pdf"
-  spec.version = "1.1.3"
+  spec.version = "1.1.4"
   spec.homepage = "https://github.com/ranguba/chupa-text-decomposer-pdf"
   spec.authors = ["Sutou Kouhei"]
   spec.email = ["kou@clear-code.com"]
