@@ -15,6 +15,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
 require "pathname"
+require "tmpdir"
 require "gdk_pixbuf2"
 
 class TestPDF < Test::Unit::TestCase
@@ -240,6 +241,16 @@ class TestPDF < Test::Unit::TestCase
                        ],
                      ],
                      messages)
+      end
+    end
+
+    sub_test_case("stderr log file") do
+      def test_removed
+        pattern = File.join(Dir.tmpdir,
+                            "chupa-text-decomposer-pdf-stderr*.log")
+        log_files = Dir.glob(pattern).sort
+        decompose(fixture_path("one-page.pdf"))
+        assert_equal(log_files, Dir.glob(pattern).sort)
       end
     end
   end
