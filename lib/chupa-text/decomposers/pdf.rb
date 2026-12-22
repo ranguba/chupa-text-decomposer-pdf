@@ -95,18 +95,23 @@ module ChupaText
 
       def wrap_stderr
         stderr = $stderr.dup
-        stderr_log = Tempfile.new(["chupa-text-decomposer-pdf-stderr", ".log"])
         begin
-          $stderr.reopen(stderr_log)
-          yield
-        ensure
-          $stderr.reopen(stderr)
-          if stderr_log.size > 0
-            warn do
-              stderr_log.rewind
-              "#{log_tag} Messages from Poppler:\n#{stderr_log.read}"
+          Tempfile.create(["chupa-text-decomposer-pdf-stderr", ".log"]) do |stderr_log|
+            begin
+              $stderr.reopen(stderr_log)
+              yield
+            ensure
+              $stderr.reopen(stderr)
+              if stderr_log.size > 0
+                warn do
+                  stderr_log.rewind
+                  "#{log_tag} Messages from Poppler:\n#{stderr_log.read}"
+                end
+              end
             end
           end
+        ensure
+          stderr.close
         end
       end
 
