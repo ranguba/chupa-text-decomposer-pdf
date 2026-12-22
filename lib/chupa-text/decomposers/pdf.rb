@@ -39,24 +39,32 @@ module ChupaText
 
       def decompose(data)
         document = create_document(data)
-
-        text = +""
-        document.each do |page|
-          page_text = page.get_text
-          next if page_text.empty?
-          text << page_text
-          text << "\n" unless page_text.end_with?("\n")
-        end
-        text_data = TextData.new(text, :source_data => data)
-        add_attribute(text_data, document, :title)
-        add_attribute(text_data, document, :author)
-        add_attribute(text_data, document, :subject)
-        add_attribute(text_data, document, :keywords)
-        add_attribute(text_data, document, :creator)
-        add_attribute(text_data, document, :producer)
-        add_attribute(text_data, document, :creation_date, :created_time)
-        if data.need_screenshot?
-          text_data.screenshot = create_screenshot(data, document)
+        text_data = nil
+        begin
+          text = +""
+          document.each do |page|
+            begin
+              page_text = page.get_text
+            ensure
+              page.unref
+            end
+            next if page_text.empty?
+            text << page_text
+            text << "\n" unless page_text.end_with?("\n")
+          end
+          text_data = TextData.new(text, :source_data => data)
+          add_attribute(text_data, document, :title)
+          add_attribute(text_data, document, :author)
+          add_attribute(text_data, document, :subject)
+          add_attribute(text_data, document, :keywords)
+          add_attribute(text_data, document, :creator)
+          add_attribute(text_data, document, :producer)
+          add_attribute(text_data, document, :creation_date, :created_time)
+          if data.need_screenshot?
+            text_data.screenshot = create_screenshot(data, document)
+          end
+        ensure
+          document.unref
         end
         yield(text_data)
       end
@@ -101,11 +109,16 @@ module ChupaText
           yield
         ensure
           $stderr.reopen(stderr)
-          if stderr_log.size > 0
-            warn do
-              stderr_log.rewind
-              "#{log_tag} Messages from Poppler:\n#{stderr_log.read}"
+          stderr.close
+          begin
+            if stderr_log.size > 0
+              warn do
+                stderr_log.rewind
+                "#{log_tag} Messages from Poppler:\n#{stderr_log.read}"
+              end
             end
+          ensure
+            stderr_log.close!
           end
         end
       end
@@ -123,30 +136,36 @@ module ChupaText
         screenshot_width, screenshot_height = data.expected_screenshot_size
 
         page = document[0]
-        page_width, page_height = page.size
+        begin
+          page_width, page_height = page.size
 
-        surface = Cairo::ImageSurface.new(:argb32,
-                                          screenshot_width,
-                                          screenshot_height)
-        context = Cairo::Context.new(surface)
-        context.set_source_color(:white)
-        context.paint
-        if page_width > page_height
-          ratio = screenshot_width / page_width
-          context.translate(0,
-                            ((screenshot_height - page_height * ratio) / 2))
-          context.scale(ratio, ratio)
-        else
-          ratio = screenshot_height / page_height
-          context.translate(((screenshot_width - page_width * ratio) / 2),
-                            0)
-          context.scale(ratio, ratio)
+          png = StringIO.new
+          Cairo::ImageSurface.new(:argb32,
+                                  screenshot_width,
+                                  screenshot_height) do |surface|
+            Cairo::Context.new(surface) do |context|
+              context.set_source_color(:white)
+              context.paint
+              if page_width > page_height
+                ratio = screenshot_width / page_width
+                context.translate(0,
+                                  ((screenshot_height - page_height * ratio) / 2))
+                context.scale(ratio, ratio)
+              else
+                ratio = screenshot_height / page_height
+                context.translate(((screenshot_width - page_width * ratio) / 2),
+                                  0)
+                context.scale(ratio, ratio)
+              end
+              context.render_poppler_page(page)
+            end
+            surface.write_to_png(png)
+          end
+
+          Screenshot.new("image/png", [png.string].pack("m*"), "base64")
+        ensure
+          page.unref
         end
-        context.render_poppler_page(page)
-        png = StringIO.new
-        surface.write_to_png(png)
-
-        Screenshot.new("image/png", [png.string].pack("m*"), "base64")
       end
 
       def log_tag

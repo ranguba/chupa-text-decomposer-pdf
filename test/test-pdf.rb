@@ -242,5 +242,54 @@ class TestPDF < Test::Unit::TestCase
                      messages)
       end
     end
+
+    sub_test_case("release resources") do
+      def test_without_gc
+        GC.start
+        GC.disable
+        begin
+          # Warm up one run so lazy constant/method allocations settle.
+          decompose(fixture_path("multi-pages.pdf")).each(&:release)
+
+          open_fds_before = count_open_fds
+          10.times do
+            data = ChupaText::InputData.new(fixture_path("multi-pages.pdf"))
+            data.mime_type = "application/pdf"
+            data.need_screenshot = true
+            begin
+              decomposer.decompose(data) do |decomposed_data|
+                decomposed_data.release
+              end
+            ensure
+              data.release
+            end
+          end
+          open_fds_after = count_open_fds
+          if open_fds_before
+            assert_equal(open_fds_before, open_fds_after)
+          end
+
+          open_stderr_logs =
+            ObjectSpace.each_object(Tempfile).select do |tempfile|
+              not tempfile.closed? and
+                tempfile.path&.include?("chupa-text-decomposer-pdf-stderr")
+            end
+          assert_equal([], open_stderr_logs)
+
+          alive_documents =
+            ObjectSpace.each_object(Poppler::Document).reject(&:destroyed?)
+          assert_equal([], alive_documents)
+        ensure
+          GC.enable
+        end
+        GC.start
+      end
+
+      private
+      def count_open_fds
+        return nil unless Dir.exist?("/proc/self/fd")
+        Dir.children("/proc/self/fd").size
+      end
+    end
   end
 end
