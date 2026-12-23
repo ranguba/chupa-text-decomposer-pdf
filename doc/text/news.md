@@ -1,5 +1,32 @@
 # News
 
+## 1.1.4: 2026-12-23
+
+### Fixes
+
+  * Fixed a memory leak. Memory used by PDF wasn't freed until GC.
+
+    * Memory usage kept increasing in a long-running process such as
+      ChupaText HTTP server.
+
+    * Reported by Kuniharu AKAHANE
+
+      * GH-6
+
+  * Fixed a bug that file descriptors and a temporary file were
+    leaked until GC.
+
+    * They kept increasing in a long-running process such as
+      ChupaText HTTP server.
+
+    * Reported by Kuniharu AKAHANE
+
+      * GH-6
+
+### Thanks
+
+  * Kuniharu AKAHANE
+
 ## 1.1.3: 2026-12-11
 
 ### Improvements
