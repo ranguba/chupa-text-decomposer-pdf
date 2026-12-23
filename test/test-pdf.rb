@@ -253,5 +253,26 @@ class TestPDF < Test::Unit::TestCase
         assert_equal(log_files, Dir.glob(pattern).sort)
       end
     end
+
+    sub_test_case("unref") do
+      def test_document
+        assert_equal([], leaked_object_ids(Poppler::Document))
+      end
+
+      def test_page
+        assert_equal([], leaked_object_ids(Poppler::Page))
+      end
+
+      private
+      def leaked_object_ids(klass)
+        before = alive_object_ids(klass)
+        decompose(fixture_path("multi-pages.pdf"))
+        alive_object_ids(klass) - before
+      end
+
+      def alive_object_ids(klass)
+        ObjectSpace.each_object(klass).reject(&:destroyed?).collect(&:object_id)
+      end
+    end
   end
 end
